@@ -92,6 +92,7 @@ Functions:
     make_mesh           : xarray version of mesh grid
     get_coswgt_sqrt     : Get sqrt(cos(lat)) weights given DataArray with lat
     absmax_latlon       : Get absolute maximum of DataArray
+    pad_lon_xr          : Add Periodic Padding to Longitude axis for smoothing operations
     
         ~ Time Formatting and Wrangling
     cftime2str          : Convert array of cftime objects to string

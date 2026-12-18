@@ -1718,6 +1718,42 @@ def absmax_latlon(ds):
         dsmax   = ds.where(ds==-maxval,drop=True).squeeze()
     return dsmax
 
+def pad_lon_xr(dsview,pad,verbose=True):
+    # Add Periodic Padding to DataArray [dsview] along dimension [lon]
+    # equal to the size [pad] with the same spacing.
+    
+    lon_ori = dsview.lon.data    # Original Longitude
+    lonmin  = lon_ori[0].item()  # First Lon (should be ~0)
+    lonmax  = lon_ori[-1].item() # Last Lon (should be ~360)
+    dt      = lon_ori[1] - lon_ori[0].item() # Lon Step
+    
+    # Make Pad Sections
+    lon_before = np.arange(lonmin-pad,lonmin,dt)
+    lon_after  = np.arange(lonmax+dt,lonmax+dt+pad,dt)    
+    
+    # Get Slices from Before/after
+    val_before = dsview.isel(lon=np.arange(-pad,0)) # Select last 5 longitude 
+    val_after  = dsview.isel(lon=np.arange(0,pad)) # Select first 5 longitude
+    
+    if verbose:
+        
+        print("For Values Before (lon=%.2f)..." % lonmin) 
+        print("Padding Values from %s" % val_before.lon.data)
+        print("\tto %s" % lon_before)
+        
+        print("\n")
+        
+        print("For Values After (lon=%.2f)..." % lonmax)
+        print("Padding Values from %s" % val_after.lon.data)
+        print("\tto %s" % lon_after)
+        
+    # Replace Longitudes and concatenate
+    val_before['lon']  = lon_before
+    val_after['lon']   = lon_after
+    dsview_periodiclon = xr.concat([val_before,dsview,val_after],dim='lon')
+    return dsview_periodiclon
+
+
 #%% ~Time Formatting and Wrangling
 
 def cftime2str(times):
@@ -5441,8 +5477,6 @@ def sel_region_xr(ds,bbox,verbose=False):
         for ii in [0,1]:
             if bbox[ii] > 180:
                 bbox[ii] = bbox[ii] - 360
-        
-        
     
     if bbox[0] > bbox[1]: # Checks Longitude Issues 
         if verbose:
