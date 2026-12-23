@@ -100,12 +100,12 @@ import cartopy.feature as cfeature
 
 from tqdm import tqdm
 from cartopy.util import add_cyclic_point
-from cartopy.mpl.ticker import LongitudeFormatter, LatitudeFormatter
+#from cartopy.mpl.ticker import LongitudeFormatter, LatitudeFormatter
 from matplotlib.ticker import LogLocator
-import matplotlib.ticker as mticker
+#import matplotlib.ticker as mticker
 import matplotlib.gridspec as gridspec
 import matplotlib.patheffects as PathEffects
-import matplotlib.path as mpath
+#import matplotlib.path as mpath
 import matplotlib as mpl
 
 # Custom Functions
@@ -228,9 +228,9 @@ def add_ticks(ax=None,add_grid=True,grid_lw=0.5,grid_ls="dotted",grid_col="gray"
     ax.tick_params(bottom=True,top=True,left=True,right=True,which='both',color=tickcolor,labelcolor=ticklabelcolor)
     ax.tick_params(labelbottom=bottom,labeltop=top,labelleft=left,labelright=right,which='both',labelsize=fontsize)
     if minorx:
-        ax.xaxis.set_minor_locator(mticker.AutoMinorLocator())
+        ax.xaxis.set_minor_locator(matplotlib.ticker.AutoMinorLocator())
     if minory:
-        ax.yaxis.set_minor_locator(mticker.AutoMinorLocator())
+        ax.yaxis.set_minor_locator(matplotlib.ticker.AutoMinorLocator())
     #ax.minorticks_on()
     ax.set_facecolor(facecolor)
     ax.spines[:].set_color(spinecolor)
@@ -438,8 +438,8 @@ def init_map(bbox,crs=ccrs.PlateCarree(),ax=None,return_gl=False):
     # Add Gridlines
     gl = ax.gridlines(draw_labels=True,linewidth=0.5,color='gray',linestyle=':')
     gl.top_labels = gl.right_labels = False
-    gl.xformatter = LongitudeFormatter(degree_symbol='')
-    gl.yformatter = LatitudeFormatter(degree_symbol='')
+    gl.xformatter = cartopy.mpl.ticker.LongitudeFormatter(degree_symbol='')
+    gl.yformatter = cartopy.mpl.ticker.LatitudeFormatter(degree_symbol='')
     if return_gl:
         return ax,gl
     return ax
@@ -649,15 +649,15 @@ def add_coast_grid(ax,bbox=[-180,180,-90,90],proj=None,blabels=[1,0,0,1],ignore_
     # Remove the degree symbol
     if ignore_error:
         #print("Removing Degree Symbol")
-        gl.xformatter = LongitudeFormatter(zero_direction_label=False,degree_symbol='')
-        gl.yformatter = LatitudeFormatter(degree_symbol='')
+        gl.xformatter = cartopy.mpl.ticker.LongitudeFormatter(zero_direction_label=False,degree_symbol='')
+        gl.yformatter = cartopy.mpl.ticker.LatitudeFormatter(degree_symbol='')
         #gl.yformatter = LatitudeFormatter(degree_symbol='')
         gl.rotate_labels = False
     
     if fix_lon is not False:
-        gl.xlocator = mticker.FixedLocator(fix_lon)
+        gl.xlocator = mpl.ticker.FixedLocator(fix_lon)
     if fix_lat is not False:
-        gl.ylocator = mticker.FixedLocator(fix_lat)
+        gl.ylocator = mpl.ticker.FixedLocator(fix_lat)
     
     gl.left_labels      = blabels[0]
     gl.right_labels     = blabels[1]
@@ -723,7 +723,7 @@ def init_orthomap(nrow,ncol,bboxplot,centlon=-40,centlat=35,precision=40,
         # Make a polygon and crop
         tx_path                = ax_hdl._get_transformed_path()
         path_in_data_coords, _ = tx_path.get_transformed_path_and_affine()
-        polygon1s              = mpath.Path( path_in_data_coords.vertices)
+        polygon1s              = mpl.path.Path( path_in_data_coords.vertices)
         ax.set_boundary(polygon1s) # masks-out unwanted part of the plot
         
     if ndaxis is False:
@@ -822,8 +822,8 @@ def draw_gridlines(axs,proj,fontsize_tick=12,rowplot=True):
 def remove_deg(gl,fontsize_tick):
     gl.xlabel_style = {'size':fontsize_tick}
     gl.ylabel_style = {'size':fontsize_tick}
-    gl.xformatter = LongitudeFormatter(zero_direction_label=False,degree_symbol='')
-    gl.yformatter = LatitudeFormatter(degree_symbol='')
+    gl.xformatter = cartopy.mpl.ticker.LongitudeFormatter(zero_direction_label=False,degree_symbol='')
+    gl.yformatter = cartopy.mpl.ticker.LatitudeFormatter(degree_symbol='')
     return gl
     
 def add_gl(ax,proj,fontsize=12,left=True,right=False,top=False,bottom=True):
@@ -1574,7 +1574,7 @@ def init_specplot_cvdp(nrow=1,ncol=1,figsize=(6,6),fsz_ticks=12,fsz_axis=12,
     # =====================
     return fig,ax,ax2
 
-def add_ctones(ax=None,ylims=None,enso_bands=[2,5.5],return_tones=False,dotborder=True):
+def add_ctones(ax=None,ylims=None,enso_bands=[2,5.5],return_tones=False,dotborder=True,semiannual=False):
     """ 
     
     Add Combination Tone Bands/Rectangles based on enso_bands
@@ -1600,15 +1600,24 @@ def add_ctones(ax=None,ylims=None,enso_bands=[2,5.5],return_tones=False,dotborde
         ax.set_ylim(ylims) # Set Y Limits for Enso Frequency Plotting
     y_min, y_max = ax.get_ylim()
     ax.set_ylim([y_min,y_max])
+    
     # Calculate sum and difference tones
     Mfreq_enso  = np.array([1/(enso_bands[0]*12), 1/(enso_bands[1]*12)])
     Mfreq_fplus = 1/12 + Mfreq_enso # Sum Tone (in 1/month)
     Mfreq_fmins = 1/12 - Mfreq_enso # (in 1/month)
     
+    
+    # Semi-Annual Tones
+    Mfreq_fplus_semi  =  1/6 + Mfreq_enso
+    Mfreq_fminus_semi =  1/6 - Mfreq_enso
+    
     # Plot the rectangles
     ax.fill_between(Mfreq_enso, y_min, y_max, fc='gray', alpha=0.4)
     ax.fill_between(Mfreq_fplus, y_min, y_max, fc='gray',  alpha=0.2)
     ax.fill_between(Mfreq_fmins, y_min, y_max, fc='gray', alpha=0.2)
+    if semiannual:
+        ax.fill_between(Mfreq_fplus_semi, y_min, y_max, fc='lightgray',  alpha=0.2)
+        ax.fill_between(Mfreq_fminus_semi, y_min, y_max, fc='lightgray',  alpha=0.2)
     
     # Plot lines delineating range
     if dotborder:
@@ -1618,6 +1627,13 @@ def add_ctones(ax=None,ylims=None,enso_bands=[2,5.5],return_tones=False,dotborde
         ax.axvline([Mfreq_fmins[0]],label="",ls='dotted',c='gray')       # Diff Tone
         ax.axvline([Mfreq_fplus[0]],label="",ls='dotted',c='gray')       # Sum Tone
         ax.axvline([Mfreq_fplus[1]],label="",ls='dotted',c='gray')       # Sum Tone
+        
+        if semiannual:
+            ax.axvline([Mfreq_fplus_semi[0]],label="",ls='dotted',c='lightgray')       # Sum Tone
+            ax.axvline([Mfreq_fplus_semi[1]],label="",ls='dotted',c='lightgray')
+            ax.axvline([Mfreq_fminus_semi[0]],label="",ls='dotted',c='lightgray')      # Diff Tone
+            ax.axvline([Mfreq_fminus_semi[1]],label="",ls='dotted',c='lightgray')
+    
     
     # Add Some Text
     ensoband_label = '$f_{ENSO}=$\n %.1f-%.1f yrs' % (enso_bands[0],enso_bands[1])
@@ -1627,8 +1643,17 @@ def add_ctones(ax=None,ylims=None,enso_bands=[2,5.5],return_tones=False,dotborde
     ax.text(np.mean(Mfreq_fplus)+0.1/12, y_max, sumtone_label, ha='center', va='top')
     ax.text(np.mean(Mfreq_fmins), y_max, difftone_label, ha='center', va='top')
     
+    if semiannual:
+        sumtone_label_semi  = '$0.5+f_{ENSO}$\n %i-%i mons'    % (1/Mfreq_fplus_semi[0],1/Mfreq_fplus_semi[1])
+        difftone_label_semi = '$0.5+f_{ENSO}$\n %i-%i mons'    % (1/Mfreq_fminus_semi[0],1/Mfreq_fminus_semi[1])
+        
+        ax.text(np.mean(Mfreq_fminus_semi), y_max, difftone_label_semi, ha='center', va='top')
+        ax.text(np.mean(Mfreq_fplus_semi), y_max, sumtone_label_semi, ha='center', va='top')
+    
     if return_tones:
         combination_tone_months = [1/Mfreq_fplus,1/Mfreq_fmins]
+        if semiannual:
+            combination_tone_months = combination_tone_months + [1/Mfreq_fplus_semi,1/Mfreq_fminus_semi]
         return ax,combination_tone_months
     return ax
 
@@ -1959,8 +1984,8 @@ def plot_AMV_spatial(var,lon,lat,bbox,cmap,cint=[0,],clab=[0,],ax=None,pcolor=0,
     # Add Gridlines
     gl = ax.gridlines(draw_labels=True,linewidth=0.75,color='gray',linestyle=':')
     gl.top_labels = gl.right_labels = False
-    gl.xformatter = LongitudeFormatter(degree_symbol='')
-    gl.yformatter = LatitudeFormatter(degree_symbol='')
+    gl.xformatter = cartopy.mpl.ticker.LongitudeFormatter(degree_symbol='')
+    gl.yformatter = cartopy.mpl.ticker.LatitudeFormatter(degree_symbol='')
     gl.xlabel_style={'size':fontsize}
     gl.ylabel_style={'size':fontsize}
     
