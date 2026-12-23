@@ -1574,7 +1574,8 @@ def init_specplot_cvdp(nrow=1,ncol=1,figsize=(6,6),fsz_ticks=12,fsz_axis=12,
     # =====================
     return fig,ax,ax2
 
-def add_ctones(ax=None,ylims=None,enso_bands=[2,5.5],return_tones=False,dotborder=True,semiannual=False):
+def add_ctones(ax=None,ylims=None,enso_bands=[2,5.5],return_tones=False,dotborder=True,
+               semiannual=False,label_semi=False,yadjust_semi=0,old_label=True):
     """ 
     
     Add Combination Tone Bands/Rectangles based on enso_bands
@@ -1584,13 +1585,16 @@ def add_ctones(ax=None,ylims=None,enso_bands=[2,5.5],return_tones=False,dotborde
         ylims      (List of Numeric)   : Y-axis limits to plot bands to. Default is to get current limits.
         enso_bands (List of Numeric)   : ENSO periods (in years). Default is [2,5.5].
         return_tones (BOOL)            : Set to true to return combination tones. Default is False.
+        semiannual (BOOL) : True to also plot bars for semi-annual tones
+        label_semi (BOOL) : True to label semi-annual tones (on bottom of plot, Default is False)
+        adjust_semi (Numeric) : Numeric value to adjust semi-annual labels
+        old_label (BOOL) : Set to True to use the more verbose labels.
+        
     Outputs:
         ax         (matplotlib.axes)   : Axes with bands added.
         combination_tone_months (List) : List of [Sum_tones, Difference_tones] in months
     
     """
-
-       
     
     if ax is None:
         ax = plt.gca()
@@ -1605,50 +1609,62 @@ def add_ctones(ax=None,ylims=None,enso_bands=[2,5.5],return_tones=False,dotborde
     Mfreq_enso  = np.array([1/(enso_bands[0]*12), 1/(enso_bands[1]*12)])
     Mfreq_fplus = 1/12 + Mfreq_enso # Sum Tone (in 1/month)
     Mfreq_fmins = 1/12 - Mfreq_enso # (in 1/month)
+    Mfreqs      = [Mfreq_enso,Mfreq_fmins,Mfreq_fplus]
+    alphas      = [0.4,0.2,0.2,0.1,0.1]
     
-    
-    # Semi-Annual Tones
+    # Optionally Include Semi-Annual Tones
     Mfreq_fplus_semi  =  1/6 + Mfreq_enso
     Mfreq_fminus_semi =  1/6 - Mfreq_enso
-    
-    # Plot the rectangles
-    ax.fill_between(Mfreq_enso, y_min, y_max, fc='gray', alpha=0.4)
-    ax.fill_between(Mfreq_fplus, y_min, y_max, fc='gray',  alpha=0.2)
-    ax.fill_between(Mfreq_fmins, y_min, y_max, fc='gray', alpha=0.2)
+    semi_tone_freqs   = [Mfreq_fplus_semi,Mfreq_fminus_semi]
+
+    # Set Labels
+    if old_label: #f_ENSO
+        tone_labels     = [r"$f_{ENSO}=$",r"$1-f_{ENSO}=$",r"$1+f_{ENSO}=$",] # [ENSO, Diff, Sum]
+        semitone_labels = [r"$0.5-f_{ENSO}=$",r"$0.5+f_{ENSO}=$",] # [Diff, Sum]
+    else: # f_E
+        tone_labels     = [r"$f_E$",r"$1-f_E$",r"$1+f_E$",]                  
+        semitone_labels = [r"$\frac{1}{2}$-f_E",r"$\frac{1}{2}$+f_E"]
+
+    # --------------------------
+    # Plot the shaded rectangles
+    # --------------------------
+    for ff in range(len(Mfreqs)):
+        ax.fill_between(Mfreqs[ff], y_min , y_max, fc='gray', alpha=alphas[ff])
     if semiannual:
-        ax.fill_between(Mfreq_fplus_semi, y_min, y_max, fc='lightgray',  alpha=0.2)
-        ax.fill_between(Mfreq_fminus_semi, y_min, y_max, fc='lightgray',  alpha=0.2)
+        for ff in range(2):
+            ax.fill_between(semi_tone_freqs[ff], y_min, y_max, fc='gray',  alpha=alphas[ff+3])
     
-    # Plot lines delineating range
+    # --------------------------
+    # Optional: Plot Lines Delinieating Range
+    # --------------------------
     if dotborder:
-        ax.axvline([1/(enso_bands[1]*12)],label="",ls='dotted',c='gray') # ENSO Maxp0
-        ax.axvline([1/(enso_bands[0]*12)],label="",ls='dotted',c='gray') # ENSO Min
-        ax.axvline([Mfreq_fmins[1]],label="",ls='dotted',c='gray')       # Diff Tone
-        ax.axvline([Mfreq_fmins[0]],label="",ls='dotted',c='gray')       # Diff Tone
-        ax.axvline([Mfreq_fplus[0]],label="",ls='dotted',c='gray')       # Sum Tone
-        ax.axvline([Mfreq_fplus[1]],label="",ls='dotted',c='gray')       # Sum Tone
-        
+        for ff in range(len(Mfreqs)):
+            if ff == 0:
+                mult = 12 # Convert Years --> Months
+            else:
+                mult = 1 # Don't Convert
+            ax.axvline([1/Mfreqs[ff][0]*mult],label="",ls='dotted',c='gray')
+            ax.axvline([1/Mfreqs[ff][1]*mult],label="",ls='dotted',c='gray')
         if semiannual:
-            ax.axvline([Mfreq_fplus_semi[0]],label="",ls='dotted',c='lightgray')       # Sum Tone
-            ax.axvline([Mfreq_fplus_semi[1]],label="",ls='dotted',c='lightgray')
-            ax.axvline([Mfreq_fminus_semi[0]],label="",ls='dotted',c='lightgray')      # Diff Tone
-            ax.axvline([Mfreq_fminus_semi[1]],label="",ls='dotted',c='lightgray')
-    
-    
+            for ss in range(2): # Loop for Diff then Sum
+                ax.axvline([semi_tone_freqs[ss][0]],label="",ls='dotted',c='lightgray') # Plot Bounds of Each Tone
+                ax.axvline([semi_tone_freqs[ss][1]],label="",ls='dotted',c='lightgray')
+
+    # --------------------------
     # Add Some Text
-    ensoband_label = '$f_{ENSO}=$\n %.1f-%.1f yrs' % (enso_bands[0],enso_bands[1])
-    sumtone_label  = '$1+f_{ENSO}$\n %i-%i mons'    % (1/Mfreq_fplus[0],1/Mfreq_fplus[1])
-    difftone_label = '$1-f_{ENSO}$ = \n %i-%i mons' % (1/Mfreq_fmins[1],1/Mfreq_fmins[0])
+    # --------------------------
+    ensoband_label = '%s\n %.1f-%.1f yrs' % (tone_labels[0],enso_bands[0],enso_bands[1])
+    difftone_label = '%s\n %i-%i mons'    % (tone_labels[1],1/Mfreq_fmins[1],1/Mfreq_fmins[0])
+    sumtone_label  = '%s\n %i-%i mons'    % (tone_labels[2],1/Mfreq_fplus[0],1/Mfreq_fplus[1])
     ax.text(np.mean(Mfreq_enso)*0.9, y_max, ensoband_label, ha='center', va='top')
     ax.text(np.mean(Mfreq_fplus)+0.1/12, y_max, sumtone_label, ha='center', va='top')
     ax.text(np.mean(Mfreq_fmins), y_max, difftone_label, ha='center', va='top')
-    
     if semiannual:
-        sumtone_label_semi  = '$0.5+f_{ENSO}$\n %i-%i mons'    % (1/Mfreq_fplus_semi[0],1/Mfreq_fplus_semi[1])
-        difftone_label_semi = '$0.5+f_{ENSO}$\n %i-%i mons'    % (1/Mfreq_fminus_semi[0],1/Mfreq_fminus_semi[1])
-        
-        ax.text(np.mean(Mfreq_fminus_semi), y_max, difftone_label_semi, ha='center', va='top')
-        ax.text(np.mean(Mfreq_fplus_semi), y_max, sumtone_label_semi, ha='center', va='top')
+        if label_semi:
+            sumtone_label_semi  = '$0.5+f_{ENSO}$\n %i-%i mons'    % (1/Mfreq_fplus_semi[0],1/Mfreq_fplus_semi[1])
+            difftone_label_semi = '$0.5+f_{ENSO}$\n %i-%i mons'    % (1/Mfreq_fminus_semi[1],1/Mfreq_fminus_semi[0])
+            ax.text(np.mean(Mfreq_fminus_semi), y_min-yadjust_semi, difftone_label_semi, ha='center', va='top')
+            ax.text(np.mean(Mfreq_fplus_semi), y_min-yadjust_semi, sumtone_label_semi, ha='center', va='top')
     
     if return_tones:
         combination_tone_months = [1/Mfreq_fplus,1/Mfreq_fmins]
